@@ -2,10 +2,10 @@
 
 ### 💳 VALIDADOR INTELIGENTE DE PAGOS DIGITALES
 
-
-
-\
-
+![Android](https://img.shields.io/badge/ANDROID-APLICACIÓN-3DDC84?style=for-the-badge&logo=android&logoColor=white)
+![Firebase](https://img.shields.io/badge/FIREBASE-CLOUD-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)
+![Perú](https://img.shields.io/badge/PAÍS-PERÚ-DC2626?style=for-the-badge)
+![Grupo Salazar](https://img.shields.io/badge/DESARROLLADO_POR-GRUPO_SALAZAR-2563EB?style=for-the-badge)
 
 > 🚀 **Controla tus cobros. Automatiza tus pagos. Administra tu negocio.**
 
@@ -13,17 +13,17 @@
 
 # 📲 DESCARGA SOL PERÚ
 
-\<blockquote> ☀️ Lleva el control de tus pagos digitales desde tu celular. \</blockquote>
+<p align="center">
 
-\<a href="[https://github.com/aldosalazar2025-oss/SOL-PERU-APK/releases/download/1.2.1/app.sol.peru.apk](https://github.com/aldosalazar2025-oss/SOL-PERU-APK/releases/download/1.2.1/app.sol.peru.apk)">
+### ☀️ ¡LLEVA SOL PERÚ EN TU CELULAR!
 
+**Descarga la aplicación y comienza a controlar tus pagos digitales.**
 
+[![DESCARGAR APK](https://img.shields.io/badge/⬇️_DESCARGAR_SOL_PERÚ-APK_v1.2.1-16A34A?style=for-the-badge&logo=android&logoColor=white)](https://github.com/aldosalazar2025-oss/SOL-PERU-APK/releases/download/1.2.1/app.sol.peru.apk)
 
-\</a>
+**📦 Versión 1.2.1 | 📱 Android | 🇵🇪 Perú**
 
-📦 [Ver todas las versiones](https://github.com/aldosalazar2025-oss/SOL-PERU-APK/releases)
-
-💻 [Visitar repositorio oficial](https://github.com/aldosalazar2025-oss/SOL-PERU-APK)
+</p>
 
 ---
 
@@ -37,26 +37,26 @@ Detecta las notificaciones de pago de **Yape, Plin y aplicaciones bancarias comp
 
 ## ✨ CARACTERÍSTICAS PRINCIPALES
 
-| 🚀 Funcionalidad         | 📝 Descripción                                       |
-| :----------------------- | :--------------------------------------------------- |
+| 🚀 Funcionalidad | 📝 Descripción |
+|:---|:---|
 | 💰 Validación automática | Detecta y procesa notificaciones de pagos recibidos. |
-| ☁️ Sincronización        | Envía los cobros validados a Firebase Firestore.     |
-| 🔊 Anuncio por voz       | Anuncia automáticamente los pagos recibidos.         |
-| 📲 Segundo plano         | Continúa trabajando con la pantalla apagada.         |
-| 👥 Personal              | Permite administrar trabajadores y cajeros.          |
-| 🔎 Buscador              | Encuentra operaciones fácilmente.                    |
-| 🌙 Modo oscuro           | Personaliza la apariencia de la aplicación.          |
-| 📱 Control de celulares  | Administra los dispositivos conectados.              |
+| ☁️ Sincronización | Envía los cobros validados a Firebase Firestore. |
+| 🔊 Anuncio por voz | Anuncia automáticamente los pagos recibidos. |
+| 📲 Segundo plano | Continúa trabajando con la pantalla apagada. |
+| 👥 Gestión de personal | Permite administrar trabajadores y cajeros. |
+| 🔎 Buscador | Encuentra operaciones fácilmente. |
+| 🌙 Modo oscuro | Personaliza la apariencia de la aplicación. |
+| 📱 Control de celulares | Administra los dispositivos conectados. |
 
 ---
 
 ## 💳 PLATAFORMAS DE PAGO
 
-|   Plataforma  | Compatibilidad            |
-| :-----------: | :------------------------ |
-|  💜 **Yape**  | Lectura de notificaciones |
-|  💙 **Plin**  | Lectura de notificaciones |
-| 🏦 **Bancos** | Aplicaciones compatibles  |
+| Plataforma | Compatibilidad |
+|:---:|:---|
+| 💜 **Yape** | Lectura de notificaciones |
+| 💙 **Plin** | Lectura de notificaciones |
+| 🏦 **Bancos** | Aplicaciones compatibles |
 
 *La detección depende de las notificaciones emitidas por cada aplicación y de los permisos concedidos en Android.*
 
@@ -64,7 +64,7 @@ Detecta las notificaciones de pago de **Yape, Plin y aplicaciones bancarias comp
 
 ## 👑 TIPOS DE CUENTA
 
-### 🟡 DUEÑO
+### 🟡 CUENTA DEL DUEÑO
 
 - 🏪 Vincular y administrar su tienda.
 - 💰 Consultar todos los pagos recibidos.
@@ -73,7 +73,7 @@ Detecta las notificaciones de pago de **Yape, Plin y aplicaciones bancarias comp
 - 📊 Consultar las operaciones del negocio.
 - 🔐 Administrar su sesión.
 
-### 🔵 TRABAJADOR / CAJERO
+### 🔵 CUENTA DEL TRABAJADOR / CAJERO
 
 - 🔑 Acceder mediante código de tienda, DNI y PIN.
 - 💰 Consultar los pagos recibidos.
@@ -85,19 +85,19 @@ Detecta las notificaciones de pago de **Yape, Plin y aplicaciones bancarias comp
 
 ## 📱 INTERFAZ DE LA APLICACIÓN
 
-| Icono | Pestaña    | Funcionalidad                                             |
-| :---: | :--------- | :-------------------------------------------------------- |
-|   🏠  | **Inicio** | Último pago, recaudación diaria, operaciones e historial. |
-|   📲  | **Apps**   | Selección de aplicaciones de pago.                        |
-|   🏪  | **Tienda** | Vinculación del negocio, personal e información legal.    |
+| Icono | Pestaña | Funcionalidad |
+|:---:|:---|:---|
+| 🏠 | **Inicio** | Último pago, recaudación diaria, operaciones e historial. |
+| 📲 | **Apps** | Selección de aplicaciones de pago. |
+| 🏪 | **Tienda** | Vinculación del negocio, personal e información legal. |
 
 ---
 
 ## ☁️ TECNOLOGÍA Y SINCRONIZACIÓN
 
-
-\
-
+![Firebase](https://img.shields.io/badge/Firebase-FFCA28?style=flat-square&logo=firebase&logoColor=black)
+![Firestore](https://img.shields.io/badge/Cloud_Firestore-FF6F00?style=flat-square&logo=firebase&logoColor=white)
+![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)
 
 SolPerú utiliza **Firebase Firestore** para sincronizar los pagos validados.
 
@@ -120,11 +120,11 @@ Los registros se reflejan en el monitor web para facilitar el seguimiento de los
 
 Cada cuenta tiene un límite de dispositivos conectados.
 
-| 👤 Tipo de cuenta          | 📱 Celulares permitidos |
-| :------------------------- | :---------------------: |
-| 👑 Dueño                   |            1            |
-| 👑 Dueño – Plan Franquicia |            3            |
-| 👨‍💼 Trabajador           |            1            |
+| 👤 Tipo de cuenta | 📱 Celulares permitidos |
+|:---|:---:|
+| 👑 Dueño | 1 |
+| 👑 Dueño – Plan Franquicia | 3 |
+| 👨‍💼 Trabajador | 1 |
 
 **Características del control:**
 
@@ -145,20 +145,20 @@ Cada cuenta tiene un límite de dispositivos conectados.
 
 ### 📞 SOPORTE POR WHATSAPP
 
+[![CONTACTAR SOPORTE](https://img.shields.io/badge/CONTACTAR_SOPORTE-WHATSAPP-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://wa.me/51900725974)
 
-
-**Número de soporte:** 900 725 974
+**Número:** 900 725 974
 
 ---
 
 ## 📥 ¿CÓMO INSTALAR SOL PERÚ?
 
-1. Descarga el APK desde el enlace oficial.
-2. Abre el archivo descargado.
-3. Si Android lo solicita, habilita la instalación de aplicaciones desconocidas para tu navegador o administrador de archivos.
-4. Confirma la instalación.
-5. Abre SolPerú.
-6. Concede los permisos de notificaciones necesarios.
+1. Pulsa el botón verde **DESCARGAR SOL PERÚ**.
+2. Espera a que se descargue el archivo APK.
+3. Abre el archivo descargado.
+4. Si Android lo solicita, habilita la instalación de aplicaciones desconocidas para tu navegador o administrador de archivos.
+5. Confirma la instalación.
+6. Abre SolPerú y concede los permisos de notificaciones necesarios.
 7. Inicia sesión y configura tu tienda.
 
 ---
@@ -171,17 +171,27 @@ Es necesario conceder los permisos correspondientes para el funcionamiento de la
 
 ---
 
-## 📞 INFORMACIÓN DEL PROYECTO
+## 📋 INFORMACIÓN DEL PROYECTO
 
-| Información          | Detalle       |
-| :------------------- | :------------ |
-| ☀️ Aplicación        | SolPerú       |
-| 📱 Plataforma        | Android       |
-| 📦 Formato           | APK           |
-| 🔢 Versión publicada | 1.2.1         |
-| 🏢 Desarrollador     | Grupo Salazar |
-| 🇵🇪 País            | Perú          |
-| 💬 Soporte           | 900 725 974   |
+| Información | Detalle |
+|:---|:---|
+| ☀️ Aplicación | SolPerú |
+| 📱 Plataforma | Android |
+| 📦 Formato | APK |
+| 🔢 Versión publicada | 1.2.1 |
+| ☁️ Base de datos | Firebase Firestore |
+| 🏢 Desarrollador | Grupo Salazar |
+| 🇵🇪 País | Perú |
+| 💬 Soporte | 900 725 974 |
+
+---
+
+## 🔗 ENLACES OFICIALES
+
+- 📲 [Descargar SolPerú APK](https://github.com/aldosalazar2025-oss/SOL-PERU-APK/releases/download/1.2.1/app.sol.peru.apk)
+- 📦 [Todas las versiones](https://github.com/aldosalazar2025-oss/SOL-PERU-APK/releases)
+- 💻 [Repositorio oficial de GitHub](https://github.com/aldosalazar2025-oss/SOL-PERU-APK)
+- 💬 [Soporte por WhatsApp](https://wa.me/51900725974)
 
 ---
 
@@ -191,8 +201,8 @@ Es necesario conceder los permisos correspondientes para el funcionamiento de la
 
 **Tecnología que impulsa tu negocio.**
 
-Desarrollado con dedicación por **GRUPO SALAZAR** 🇵🇪
+Desarrollado con dedicación por:
 
-
+# 🏢 GRUPO SALAZAR 🇵🇪
 
 © Todos los derechos reservados.
