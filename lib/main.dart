@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
+import 'caja.dart';
 import 'native.dart';
+import 'personal.dart';
 import 'splash.dart';
 import 'theme.dart';
 import 'ui.dart';
@@ -74,7 +77,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       } catch (_) {}
       await _goHome();
       await refresh();
-      if (mounted && !enabled) await askPermission();
+      if (mounted && !enabled && session?.role != 'worker') await askPermission();
     });
     timer = Timer.periodic(const Duration(seconds: 3), (_) => refresh());
   }
@@ -104,7 +107,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       bool b = batteryOk, v = voiceOn;
       try { b = await Native.batteryIgnored(); } catch (_) {}
       try { v = !(await Native.getFlag('voice_off')); } catch (_) {}
-      if (mounted) setState(() { enabled = e; session = s; history = h; batteryOk = b; voiceOn = v; });
+      if (mounted) setState(() { if (session?.role == 'worker' && s == null) tab = 2; enabled = e; session = s; history = h; batteryOk = b; voiceOn = v; });
     } catch (_) {
       // Si falla una consulta nativa, no bloquear el diálogo de permiso.
     }
@@ -120,7 +123,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         title: const Text('Permiso de lectura de notificaciones'),
         content: const Text(
             'Para validar cobros en tiempo real, esta aplicación necesita leer únicamente las notificaciones de las apps que tú selecciones en la pestaña Apps.\n\n'
-            'Los datos del pago validado (billetera, monto, emisor y código) se envían de forma cifrada (HTTPS) a tu cuenta de tienda en solperu.store.\n\n'
+            'Los datos del pago validado (billetera, monto, emisor y código) se envían de forma cifrada (HTTPS) a tu cuenta de tienda en solperu.web.app.\n\n'
             'Puedes desactivar este permiso o borrar tu historial local en cualquier momento.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Ahora no')),
@@ -154,8 +157,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         title: const Text('¿Limpiar pagos validados?'),
         content: Text(
             'Se borrarán ${history.length} registro(s) guardados en este teléfono. Esta acción no se puede deshacer.\n\n'
-            '${pend > 0 ? '⚠ $pend pago(s) todavía NO se enviaron a solperu.store y se perderán.\n\n' : ''}'
-            'Los pagos ya enviados a solperu.store no se verán afectados. '
+            '${pend > 0 ? '⚠ $pend pago(s) todavía NO se enviaron a solperu.web.app y se perderán.\n\n' : ''}'
+            'Los pagos ya enviados a solperu.web.app no se verán afectados. '
             'Los códigos de operación (OP000001, OP000002…) continúan en orden y nunca se repiten.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
@@ -172,24 +175,42 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final dark = isDark(context);
+    // El cajero solo ve Inicio y Tienda.
+    final s = session;
+    final worker = s != null && s.role == 'worker';
+    final index = worker && tab > 1 ? 1 : tab;
     final pages = [
+      if (worker) CajaTab(key: ValueKey(s.token), session: s) else
       InicioTab(enabled: enabled, session: session, history: history,
           batteryOk: batteryOk, voiceOn: voiceOn,
           onVoice: (v) async { setState(() => voiceOn = v); await Native.setFlag('voice_off', !v); },
           onBattery: () => Native.requestBatteryExemption(),
           onAutostart: () => Native.openAutostart(),
           onActivate: askPermission, onClear: confirmClear),
-      const AppsTab(),
+      if (!worker) const AppsTab(),
       TiendaTab(session: session, onChanged: refresh),
     ];
     // Encabezado fijo con el nombre de la app + contenido de la pestaña activa.
     final content = Column(children: [
       BrandHeader(
         enabled: enabled,
+        voiceOn: voiceOn,
+        onToggleVoice: !worker
+            ? null
+            : () async {
+                final v = !voiceOn;
+                setState(() => voiceOn = v);
+                await Native.setFlag('voice_off', !v);
+                // Al activar suena una prueba, igual que en el Inicio del dueño.
+                if (v && !await Native.testVoice() && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content: Text('Este celular no tiene voz instalada. Actívala en Ajustes > Salida de texto a voz.')));
+                }
+              },
         onToggleTheme: () =>
             themeMode.value = dark ? ThemeMode.light : ThemeMode.dark,
       ),
-      Expanded(child: IndexedStack(index: tab, children: pages)),
+      Expanded(child: IndexedStack(index: index, children: pages)),
     ]);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -199,12 +220,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             ? SafeArea(child: content)
             : Padding(padding: EdgeInsets.only(top: fallbackTop), child: content),
         bottomNavigationBar: NavigationBar(
-          selectedIndex: tab,
+          selectedIndex: index,
           onDestinationSelected: (i) => setState(() => tab = i),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Inicio'),
-            NavigationDestination(icon: Icon(Icons.apps_outlined), selectedIcon: Icon(Icons.apps), label: 'Apps'),
-            NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront), label: 'Tienda'),
+          destinations: [
+            const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Inicio'),
+            if (!worker) const NavigationDestination(icon: Icon(Icons.apps_outlined), selectedIcon: Icon(Icons.apps), label: 'Apps'),
+            const NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront), label: 'Tienda'),
           ],
         ),
       ),
@@ -677,6 +698,27 @@ class _TiendaTabState extends State<TiendaTab> {
   // Trabajador
   final storeCode = TextEditingController(), dni = TextEditingController(), pin = TextEditingController();
 
+  // Tarjeta de prueba: la primera vez siempre se muestra abierta; después recuerda si se minimizó.
+  bool? pruebaAbierta;
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      if (mounted) setState(() => pruebaAbierta = !(p.getBool('prueba_minimizada') ?? false));
+    }).catchError((_) {
+      if (mounted) setState(() => pruebaAbierta = true);
+    });
+  }
+
+  Future<void> _alternarPrueba() async {
+    final abrir = !(pruebaAbierta ?? true);
+    setState(() => pruebaAbierta = abrir);
+    try {
+      (await SharedPreferences.getInstance()).setBool('prueba_minimizada', !abrir);
+    } catch (_) {}
+  }
+
   @override
   void dispose() {
     for (final c in [phone, pass, storeCode, dni, pin]) { c.dispose(); }
@@ -690,7 +732,7 @@ class _TiendaTabState extends State<TiendaTab> {
       if (pass.text.isEmpty) return _msg('Ingresa tu contraseña');
       fields = {'whatsapp': phone.text.trim(), 'password': pass.text};
     } else {
-      if (storeCode.text.trim().isEmpty) return _msg('Ingresa el código de tienda (ej. INTIS-1234)');
+      if (storeCode.text.trim().isEmpty) return _msg('Ingresa el código de tienda (ej. SOL-1234)');
       if (dni.text.trim().length != 8) return _msg('El DNI debe tener 8 dígitos');
       if (pin.text.trim().length != 4) return _msg('El PIN debe tener 4 dígitos');
       fields = {'store_code': storeCode.text.trim().toUpperCase(), 'dni': dni.text.trim(), 'pin': pin.text.trim()};
@@ -716,6 +758,92 @@ class _TiendaTabState extends State<TiendaTab> {
   Future<void> _open(String url) =>
       launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 
+  // Página de registro y prueba gratuita.
+  static const _urlPrueba = 'https://solperu.web.app/';
+
+  Widget _trialMini() => AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+          leading: const Icon(Icons.rocket_launch_outlined),
+          title: const Text('Empieza tu prueba de 7 días'),
+          trailing: const Icon(Icons.keyboard_arrow_down),
+          onTap: _alternarPrueba,
+        ),
+      );
+
+  Widget _trialCard() {
+    final abierta = pruebaAbierta;
+    if (abierta == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeInOut,
+        alignment: Alignment.topCenter,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          child: KeyedSubtree(
+            key: ValueKey(abierta),
+            child: abierta ? _trialGrande() : _trialMini(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _trialGrande() {
+    return Container(
+        decoration: BoxDecoration(
+          gradient: kHero, // verde con negro
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: kNeon, width: 1.6),
+          boxShadow: [BoxShadow(color: kNeon.withOpacity(.45), blurRadius: 22, spreadRadius: 1)],
+        ),
+        padding: const EdgeInsets.all(20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            const SizedBox(width: 40),
+            Expanded(
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  decoration: BoxDecoration(color: kNeon, borderRadius: BorderRadius.circular(20)),
+                  child: const Text('GRATIS · SIN TARJETA',
+                      style: TextStyle(color: kInk, fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: .8)),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Minimizar',
+              visualDensity: VisualDensity.compact,
+              onPressed: _alternarPrueba,
+              icon: const Icon(Icons.keyboard_arrow_up, color: kNeon, size: 30),
+            ),
+          ]),
+          const SizedBox(height: 14),
+          const Text('Empieza tu prueba de 7 días',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: kNeon, fontSize: 24, fontWeight: FontWeight.w900, height: 1.15)),
+          const SizedBox(height: 8),
+          const Text('Comienza con 7 días de prueba sin tarjeta.',
+              textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 15)),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: kNeon,
+              foregroundColor: kInk,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+            ),
+            onPressed: () => _open(_urlPrueba),
+            icon: const Icon(Icons.rocket_launch),
+            label: const Text('Crear mi cuenta de Dueño'),
+          ),
+        ]),
+    );
+  }
+
   Widget _linkTile(IconData icon, String text, String url) => ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 4),
         leading: Icon(icon),
@@ -740,7 +868,7 @@ class _TiendaTabState extends State<TiendaTab> {
         Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(s.store.isEmpty ? 'Tienda vinculada' : s.store,
-              maxLines: 1, overflow: TextOverflow.ellipsis,
+              maxLines: 2, overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           InfoChip(Icons.verified_user_outlined, s.role == 'owner' ? 'Dueño' : 'Trabajador', color: kNeon),
@@ -794,7 +922,7 @@ class _TiendaTabState extends State<TiendaTab> {
               controller: storeCode,
               textCapitalization: TextCapitalization.characters,
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9\-]'))],
-              decoration: fieldDeco(context, 'Código de Tienda (ej. INTIS-1234)', icon: Icons.storefront_outlined),
+              decoration: fieldDeco(context, 'Código de Tienda (ej. SOL-1234)', icon: Icons.storefront_outlined),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -840,14 +968,17 @@ class _TiendaTabState extends State<TiendaTab> {
       SectionHeader(s == null ? 'Vincular mi tienda' : 'Mi tienda',
           icon: Icons.storefront_outlined, top: 4),
       s != null ? _sessionCard(s) : _loginCard(),
+      if (s != null && s.role == 'owner') PersonalCard(key: ValueKey(s.token), refresh: s.token),
+      // Para quien aún no tiene usuario de Dueño.
+      if (s == null) _trialCard(),
       const SectionHeader('Información legal', icon: Icons.policy_outlined),
       AppCard(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         child: Column(children: [
-          _linkTile(Icons.privacy_tip_outlined, 'Política de privacidad', 'https://solperu.store/privacidad'),
+          _linkTile(Icons.privacy_tip_outlined, 'Política de privacidad', 'https://solperu.web.app/privacidad'),
           const Divider(height: 1),
           _linkTile(Icons.delete_forever_outlined, 'Solicitar eliminación de cuenta y datos',
-              'https://solperu.store/eliminar-cuenta'),
+              'https://solperu.web.app/eliminar-cuenta'),
         ]),
       ),
       const SizedBox(height: 24),

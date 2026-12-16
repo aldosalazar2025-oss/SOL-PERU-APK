@@ -116,16 +116,54 @@ class PaymentListenerService : NotificationListenerService() {
         return v.toDoubleOrNull()
     }
 
-    private fun send(base: String, token: String, p: JSONObject): Boolean {
-        if (base.isEmpty() || token.isEmpty()) return false
+    private fun http(url: String, body: String, type: String, token: String?): Pair<Int, String> {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.requestMethod = "POST"
+        c.setRequestProperty("Content-Type", type)
+        if (token != null) c.setRequestProperty("Authorization", "Bearer $token")
+        c.connectTimeout = 15000; c.readTimeout = 15000; c.doOutput = true
+        c.outputStream.use { it.write(body.toByteArray()) }
+        val code = c.responseCode
+        val text = if (code in 200..299) c.inputStream.bufferedReader().use { it.readText() } else ""
+        return code to text
+    }
+
+    private fun str(v: String) = JSONObject().put("stringValue", v)
+
+    /** Guarda el pago en Firestore (negocios/{id}/pagos) con la sesión de la tienda. */
+    private fun send(negocio: String, refresh: String, p: JSONObject): Boolean {
+        if (negocio.isEmpty() || refresh.isEmpty()) return false
         return try {
-            val c = URL("$base/payments").openConnection() as HttpURLConnection
-            c.requestMethod = "POST"
-            c.setRequestProperty("Content-Type", "application/json")
-            c.setRequestProperty("Authorization", "Bearer $token")
-            c.connectTimeout = 15000; c.readTimeout = 15000; c.doOutput = true
-            c.outputStream.use { it.write(p.toString().toByteArray()) }
-            c.responseCode in 200..299
+            val (_, auth) = http("https://securetoken.googleapis.com/v1/token?key=AIzaSyBUx5J1AJi_cXFRRTgC5ze0LTdcOGD8RyM",
+                "grant_type=refresh_token&refresh_token=" + java.net.URLEncoder.encode(refresh, "UTF-8"),
+                "application/x-www-form-urlencoded", null)
+            val token = JSONObject(auth).getString("id_token")
+            val base = "https://firestore.googleapis.com/v1/projects/solperu/databases/(default)/documents/negocios/$negocio"
+
+            // Turno de caja abierto, si hay uno
+            val query = """{"structuredQuery":{"from":[{"collectionId":"turnos"}],"where":{"fieldFilter":{"field":{"fieldPath":"estado"},"op":"EQUAL","value":{"stringValue":"abierto"}}},"limit":1}}"""
+            val (_, turnos) = http("$base:runQuery", query, "application/json", token)
+            val turno = if (turnos.isEmpty()) "" else
+                JSONArray(turnos).optJSONObject(0)?.optJSONObject("document")?.optString("name")?.substringAfterLast('/') ?: ""
+
+            val origen = (p.optString("wallet") + " " + p.optString("text")).lowercase()
+            val billetera = if ("yape" in origen) "YAPE" else if ("plin" in origen) "PLIN" else "BANCO"
+            val iso = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US)
+            iso.timeZone = java.util.TimeZone.getTimeZone("UTC")
+            val campos = JSONObject()
+                .put("negocio_id", str(negocio))
+                .put("emisor", str(p.optString("issuer").ifEmpty { "No identificado" }.take(80)))
+                .put("billetera", str(billetera))
+                .put("monto", JSONObject().put("doubleValue", p.optDouble("amount")))
+                .put("codigo_aprobacion", str(p.optString("code").ifEmpty { p.optString("op") }))
+                .put("fecha_hora", str(iso.format(java.util.Date(p.optLong("time")))))
+                .put("turno_id", if (turno.isEmpty()) JSONObject().put("nullValue", JSONObject.NULL) else str(turno))
+                .put("demo", JSONObject().put("booleanValue", false))
+            // El id sale del propio aviso: reenviarlo no lo duplica (409 = ya estaba guardado).
+            val id = "pag_" + p.optString("package").replace('.', '_') + "_" + p.optLong("time")
+            val (code, _) = http("$base/pagos?documentId=$id", JSONObject().put("fields", campos).toString(),
+                "application/json", token)
+            code in 200..299 || code == 409
         } catch (e: Exception) { false }
     }
 

@@ -29,7 +29,11 @@ object Announcer {
         return when { sol == 0L -> cent; c == 0 -> soles; else -> "$soles con $cent" }
     }
 
-    private fun cleanName(s: String) = s.replace("*", "").replace(".", " ").replace(Regex("\\s+"), " ").trim()
+    private fun cleanName(s: String): String {
+        val n = s.replace("*", "").replace(".", " ").replace(Regex("\\s+"), " ").trim()
+        // El cajero recibe "No identificado" cuando el pago no traía nombre: no se lee en voz alta.
+        return if (n.equals("No identificado", ignoreCase = true)) "" else n
+    }
 
     private fun verb(wallet: String): String {
         val w = wallet.lowercase()

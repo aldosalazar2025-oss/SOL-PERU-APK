@@ -138,7 +138,14 @@ class StatusPill extends StatelessWidget {
 class BrandHeader extends StatelessWidget {
   final bool enabled;
   final VoidCallback onToggleTheme;
-  const BrandHeader({super.key, required this.enabled, required this.onToggleTheme});
+  final bool voiceOn;
+  final VoidCallback? onToggleVoice; // solo se muestra al cajero
+  const BrandHeader(
+      {super.key,
+      required this.enabled,
+      required this.onToggleTheme,
+      this.voiceOn = true,
+      this.onToggleVoice});
 
   @override
   Widget build(BuildContext context) {
@@ -153,12 +160,25 @@ class BrandHeader extends StatelessWidget {
           child: Image.asset('assets/icon.png', width: 36, height: 36),
         ),
         const SizedBox(width: 10),
-        Text('SolPerú',
-            style: TextStyle(
-                color: g, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: .3)),
-        const Spacer(),
+        // Expanded + FittedBox: en pantallas angostas el nombre se reduce y nada se desborda.
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text('SolPerú',
+                style: TextStyle(
+                    color: g, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: .3)),
+          ),
+        ),
         StatusPill(active: enabled),
         const SizedBox(width: 4),
+        if (onToggleVoice != null)
+          IconButton(
+            tooltip: voiceOn ? 'Silenciar voz de pagos' : 'Leer pagos en voz alta',
+            visualDensity: VisualDensity.compact,
+            onPressed: onToggleVoice,
+            icon: Icon(voiceOn ? Icons.volume_up_outlined : Icons.volume_off_outlined, color: g),
+          ),
         IconButton(
           tooltip: isDark(context) ? 'Modo claro' : 'Modo oscuro',
           visualDensity: VisualDensity.compact,

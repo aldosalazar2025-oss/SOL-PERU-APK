@@ -69,6 +69,8 @@ class Native {
   static Future<bool> batteryIgnored() async =>
       (await _ch.invokeMethod<bool>('isBatteryIgnored')) ?? false;
   static Future<void> requestBatteryExemption() => _ch.invokeMethod('requestBatteryExemption');
+  static Future<bool> autostartAllowed() async =>
+      (await _ch.invokeMethod<bool>('isAutostartAllowed')) ?? false;
   static Future<void> openAutostart() => _ch.invokeMethod('openAutostart');
   static Future<bool> requestNotifPermission() async =>
       (await _ch.invokeMethod<bool>('requestNotifPermission')) ?? true;
@@ -81,6 +83,9 @@ class Native {
       return false;
     }
   }
+  static Future<void> setCaja(String? token, String negocio) =>
+      _ch.invokeMethod('setCaja', {'token': token ?? '', 'negocio': negocio});
+  static Future<void> keepScreenOn(bool on) => _ch.invokeMethod('keepScreenOn', on);
   static Future<bool> getFlag(String k) async =>
       (await _ch.invokeMethod<bool>('getFlag', k)) ?? false;
   static Future<void> setFlag(String k, bool v) =>

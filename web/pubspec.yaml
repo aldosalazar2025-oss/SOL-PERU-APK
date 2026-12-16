@@ -1,0 +1,19 @@
+name: solperu
+description: SolPerú - Validador de pagos por QR. Desarrollado por Grupo Salazar.
+publish_to: "none"
+version: 2.0.5+205
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  shared_preferences: ^2.3.2
+  url_launcher: ^6.3.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon.png

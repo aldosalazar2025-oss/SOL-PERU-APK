@@ -32,6 +32,23 @@ class MainActivity : FlutterActivity() {
                         val ok = try { Announcer.speak(this, Announcer.phrase(sample)) } catch (e: Exception) { false }
                         result.success(ok)
                     }
+                    "setCaja" -> {
+                        val m = call.arguments as Map<*, *>
+                        val token = m["token"] as String
+                        val negocio = m["negocio"] as String
+                        val cambio = negocio != prefs.getString("caja_negocio", "") ||
+                            token.isEmpty() != prefs.getString("caja_token", "").isNullOrEmpty()
+                        val e = prefs.edit().putString("caja_token", token).putString("caja_negocio", negocio)
+                        if (cambio) e.remove("caja_ultima")
+                        e.apply()
+                        CajeroService.sync(this)
+                        result.success(null)
+                    }
+                    "keepScreenOn" -> {
+                        val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                        if (call.arguments == true) window.addFlags(flag) else window.clearFlags(flag)
+                        result.success(null)
+                    }
                     "hasOverlayPermission" -> result.success(Settings.canDrawOverlays(this))
                     "openOverlaySettings" -> {
                         try {
@@ -51,6 +68,7 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(null)
                     }
+                    "isAutostartAllowed" -> result.success(autostartAllowed())
                     "openAutostart" -> {
                         try {
                             startActivity(Intent().setComponent(ComponentName("com.miui.securitycenter",
@@ -115,6 +133,20 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /** Xiaomi/MIUI: lee el permiso "Inicio automático" (op 10008). En otras marcas, o si falla, se toma la excepción de batería. */
+    private fun autostartAllowed(): Boolean {
+        val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
+        val bateria = pm.isIgnoringBatteryOptimizations(packageName)
+        val fab = android.os.Build.MANUFACTURER.lowercase()
+        if (!(fab.contains("xiaomi") || fab.contains("redmi") || fab.contains("poco"))) return bateria
+        return try {
+            val ops = getSystemService(APP_OPS_SERVICE) as android.app.AppOpsManager
+            val m = android.app.AppOpsManager::class.java.getMethod("checkOpNoThrow",
+                Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, String::class.java)
+            (m.invoke(ops, 10008, android.os.Process.myUid(), packageName) as Int) == android.app.AppOpsManager.MODE_ALLOWED
+        } catch (_: Exception) { bateria }
     }
 
     private var pendingNotif: MethodChannel.Result? = null
