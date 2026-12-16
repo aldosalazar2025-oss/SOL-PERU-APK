@@ -16,6 +16,8 @@ class PaymentListenerService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         // 1) Solo las apps que el dueño activó en la pestaña "Apps". Las demás se ignoran por completo.
         val prefs = getSharedPreferences("intis", MODE_PRIVATE)
+        // Otro celular ocupó el lugar de este (cupo de dispositivos): no se captura ni se anuncia nada.
+        if (prefs.getBoolean("cupo_expulsado", false)) return
         val monitored = prefs.getStringSet("monitored", emptySet()) ?: emptySet()
         if (sbn.packageName !in monitored) return
         if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
@@ -138,6 +140,7 @@ class PaymentListenerService : NotificationListenerService() {
                 "grant_type=refresh_token&refresh_token=" + java.net.URLEncoder.encode(refresh, "UTF-8"),
                 "application/x-www-form-urlencoded", null)
             val token = JSONObject(auth).getString("id_token")
+            if (!Cupo.vigente(this, negocio, token)) { Cupo.revocar(this); return false }
             val base = "https://firestore.googleapis.com/v1/projects/solperu/databases/(default)/documents/negocios/$negocio"
 
             // Turno de caja abierto, si hay uno

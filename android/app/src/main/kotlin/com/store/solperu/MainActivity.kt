@@ -32,6 +32,16 @@ class MainActivity : FlutterActivity() {
                         val ok = try { Announcer.speak(this, Announcer.phrase(sample)) } catch (e: Exception) { false }
                         result.success(ok)
                     }
+                    "setCupo" -> {
+                        val m = call.arguments as Map<*, *>
+                        val e = prefs.edit()
+                            .putString("cupo_uid", m["uid"] as String)
+                            .putString("cupo_dev", m["dispositivo"] as String)
+                            .putInt("cupo_limite", m["limite"] as Int)
+                        if (m["reiniciar"] == true) e.putBoolean("cupo_expulsado", false) // inicio o cierre de sesión
+                        e.apply()
+                        result.success(null)
+                    }
                     "setCaja" -> {
                         val m = call.arguments as Map<*, *>
                         val token = m["token"] as String
@@ -41,7 +51,7 @@ class MainActivity : FlutterActivity() {
                         val e = prefs.edit().putString("caja_token", token).putString("caja_negocio", negocio)
                         if (cambio) e.remove("caja_ultima")
                         e.apply()
-                        CajeroService.sync(this)
+                        if (!Cupo.expulsado(this)) CajeroService.sync(this)
                         result.success(null)
                     }
                     "keepScreenOn" -> {

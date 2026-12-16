@@ -23,10 +23,17 @@ class KeepAliveService : Service() {
 
     private val handler = Handler(Looper.getMainLooper())
     private var lastKey = ""
+    private var cupoDe = 0L
 
     private val tick = object : Runnable {
         override fun run() {
             try { refresh() } catch (_: Exception) { }
+            // Cupo de celulares (dueño): cada minuto, fuera del hilo principal.
+            val ahora = System.currentTimeMillis()
+            if (ahora - cupoDe > 60_000) {
+                cupoDe = ahora
+                Thread { Cupo.comprobarDueno(this@KeepAliveService) }.start()
+            }
             handler.postDelayed(this, 3000)
         }
     }

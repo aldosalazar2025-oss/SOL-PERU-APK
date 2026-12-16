@@ -83,6 +83,9 @@ class Native {
       return false;
     }
   }
+  /// Datos del cupo de celulares para que los servicios en segundo plano también lo respeten.
+  static Future<void> setCupo(String uid, String dispositivo, int limite, bool reiniciar) =>
+      _ch.invokeMethod('setCupo', {'uid': uid, 'dispositivo': dispositivo, 'limite': limite, 'reiniciar': reiniciar});
   static Future<void> setCaja(String? token, String negocio) =>
       _ch.invokeMethod('setCaja', {'token': token ?? '', 'negocio': negocio});
   static Future<void> keepScreenOn(bool on) => _ch.invokeMethod('keepScreenOn', on);

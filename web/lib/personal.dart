@@ -52,7 +52,7 @@ class _PersonalCardState extends State<PersonalCard> {
 
   Map<String, String> get _h => {'Authorization': 'Bearer $idToken', 'Content-Type': 'application/json'};
 
-  Map<String, dynamic> _plano(Map<String, dynamic> d) => ((d['fields'] ?? {}) as Map<String, dynamic>)
+  Map<String, dynamic> _plano(Map<String, dynamic> d) => ((d['fields'] ?? <String, dynamic>{}) as Map<String, dynamic>)
       .map((k, v) => MapEntry(k, (v as Map).values.first));
 
   Future<Map<String, dynamic>> _leer(String ruta) async =>

@@ -107,11 +107,19 @@ class _CajaTabState extends State<CajaTab> with WidgetsBindingObserver {
       final nuevos = <Map<String, String>>[
         for (final fila in jsonDecode(r.body) as List)
           if (fila['document'] != null)
-            (fila['document']['fields'] as Map<String, dynamic>)
-                .map((k, v) => MapEntry(k, '${(v as Map).values.first}'))
+            {
+              ...((fila['document']['fields'] ?? <String, dynamic>{}) as Map<String, dynamic>)
+                  .map((k, v) => MapEntry(k, '${(v as Map).values.first}')),
+              '_id': '${fila['document']['name']}'.split('/').last,
+            }
       ];
       if (todo) completa = ahora;
-      pagos = todo ? nuevos : [...nuevos, ...pagos].take(30).toList();
+      // Sin repetidos: un mismo pago nunca aparece dos veces en la lista.
+      final vistos = <String>{};
+      pagos = [
+        for (final x in (todo ? nuevos : [...nuevos, ...pagos]))
+          if (vistos.add(_clave(x))) x
+      ].take(30).toList();
       listo = true;
       error = '';
     } catch (_) {
@@ -122,6 +130,10 @@ class _CajaTabState extends State<CajaTab> with WidgetsBindingObserver {
       if (mounted) setState(() {});
     }
   }
+
+  // Identificador único del pago (el id del documento en Firestore).
+  String _clave(Map<String, String> p) =>
+      p['_id'] ?? '${p['fecha_hora']}|${p['codigo_aprobacion']}|${p['emisor']}|${p['monto']}';
 
   String _monto(Map<String, String> p) => '+ S/ ${(double.tryParse(p['monto'] ?? '') ?? 0).toStringAsFixed(2)}';
 
@@ -238,7 +250,7 @@ class _CajaTabState extends State<CajaTab> with WidgetsBindingObserver {
           // Al deslizar, la tarjeta que se corta por arriba o por abajo se desvanece y se encoge;
           // al entrar, aparece creciendo suavemente (en vez de verse cortada).
           _EfectoBorde(
-            key: ValueKey('${p['codigo_aprobacion']}-${p['emisor']}-${p['monto']}'),
+            key: ValueKey(_clave(p)),
             child: _oscura(
               margin: const EdgeInsets.only(top: 8),
               child: ListTile(
@@ -261,6 +273,7 @@ class _CajaTabState extends State<CajaTab> with WidgetsBindingObserver {
 /// Anima su hijo según cuánto se ve dentro de la lista que lo contiene.
 /// Visible >= 60 %: normal. Entre 60 % y 25 %: se desvanece y se encoge hacia el borde.
 /// Menos de 25 %: invisible. Al deslizar de vuelta hace la animación inversa (entrada).
+/// La medición se hace después de dibujar y protegida: si algo falla, la tarjeta se ve normal.
 class _EfectoBorde extends StatefulWidget {
   final Widget child;
   const _EfectoBorde({super.key, required this.child});
@@ -270,51 +283,57 @@ class _EfectoBorde extends StatefulWidget {
 
 class _EfectoBordeState extends State<_EfectoBorde> {
   ScrollPosition? _pos;
+  double _op = 1, _esc = 1, _al = 0;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _pos?.removeListener(_alDeslizar);
+    _pos?.removeListener(_medir);
     _pos = Scrollable.maybeOf(context)?.position;
-    _pos?.addListener(_alDeslizar);
-    // Primer cálculo cuando ya existe el tamaño.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  void _alDeslizar() {
-    if (mounted) setState(() {});
+    _pos?.addListener(_medir);
   }
 
   @override
   void dispose() {
-    _pos?.removeListener(_alDeslizar);
+    _pos?.removeListener(_medir);
     super.dispose();
+  }
+
+  void _medir() {
+    if (!mounted) return;
+    double op = 1, esc = 1, al = 0;
+    try {
+      final caja = context.findRenderObject();
+      final vista = Scrollable.maybeOf(context)?.context.findRenderObject();
+      if (caja is RenderBox && vista is RenderBox && caja.attached && vista.attached && caja.hasSize && vista.hasSize) {
+        final arriba = caja.localToGlobal(Offset.zero, ancestor: vista).dy;
+        final alto = caja.size.height;
+        if (alto > 0 && arriba.isFinite) {
+          final visible = ((math.min(arriba + alto, vista.size.height) - math.max(arriba, 0)) / alto);
+          if (visible.isFinite) {
+            final t = ((visible.clamp(0.0, 1.0) - .25) / .35).clamp(0.0, 1.0);
+            op = Curves.easeOut.transform(t);
+            esc = .9 + .1 * t;
+            al = arriba < 0 ? -1 : 1; // se encoge hacia el borde por el que sale/entra
+          }
+        }
+      }
+    } catch (_) {
+      op = 1; esc = 1; al = 0;
+    }
+    if ((op - _op).abs() > .01 || (esc - _esc).abs() > .001 || al != _al) {
+      setState(() { _op = op; _esc = esc; _al = al; });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    double opacidad = 1, escala = 1, alinea = 0;
-    final caja = context.findRenderObject();
-    final vista = Scrollable.maybeOf(context)?.context.findRenderObject();
-    if (caja is RenderBox && vista is RenderBox && caja.hasSize && caja.attached && vista.hasSize && vista.attached) {
-      final arriba = caja.localToGlobal(Offset.zero, ancestor: vista).dy;
-      final alto = caja.size.height;
-      if (alto > 0) {
-        final visible = ((math.min(arriba + alto, vista.size.height) - math.max(arriba, 0)) / alto).clamp(0.0, 1.0);
-        final t = ((visible - .25) / .35).clamp(0.0, 1.0);
-        opacidad = Curves.easeOut.transform(t);
-        escala = .9 + .1 * t;
-        // Se encoge hacia el borde por el que sale/entra.
-        alinea = arriba < 0 ? -1 : 1;
-      }
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _medir());
     return Opacity(
-      opacity: opacidad,
+      opacity: _op.clamp(0.0, 1.0),
       child: Transform.scale(
-        scale: escala,
-        alignment: Alignment(0, alinea),
+        scale: _esc,
+        alignment: Alignment(0, _al),
         child: widget.child,
       ),
     );

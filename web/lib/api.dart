@@ -35,7 +35,7 @@ class Api {
       if (idToken != null) 'Authorization': 'Bearer $idToken',
     }).timeout(const Duration(seconds: 20));
     if (r.statusCode != 200) return null;
-    final campos = (jsonDecode(r.body)['fields'] ?? {}) as Map<String, dynamic>;
+    final campos = (jsonDecode(r.body)['fields'] ?? <String, dynamic>{}) as Map<String, dynamic>;
     return campos.map((k, v) => MapEntry(k, (v as Map).values.first));
   }
 

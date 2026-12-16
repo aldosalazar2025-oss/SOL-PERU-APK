@@ -26,6 +26,7 @@ class CajeroService : Service() {
     private var idToken = ""
     private var tokenDe = 0L
     private var refreshUsado = ""
+    private var cupoDe = 0L
 
     private val tick = object : Runnable {
         override fun run() {
@@ -95,7 +96,7 @@ class CajeroService : Service() {
         val prefs = getSharedPreferences("intis", MODE_PRIVATE)
         val refresh = prefs.getString("caja_token", "") ?: ""
         val negocio = prefs.getString("caja_negocio", "") ?: ""
-        if (refresh.isEmpty() || negocio.isEmpty()) { stopSelf(); return }
+        if (refresh.isEmpty() || negocio.isEmpty() || Cupo.expulsado(this)) { stopSelf(); return }
 
         if (idToken.isEmpty() || refresh != refreshUsado || System.currentTimeMillis() - tokenDe > 45 * 60_000) {
             val r = post("https://securetoken.googleapis.com/v1/token?key=$API_KEY",
@@ -104,6 +105,12 @@ class CajeroService : Service() {
             idToken = JSONObject(r).getString("id_token")
             tokenDe = System.currentTimeMillis()
             refreshUsado = refresh
+        }
+
+        // Cupo de celulares: cada minuto se confirma que este celular sigue autorizado.
+        if (System.currentTimeMillis() - cupoDe > 60_000) {
+            cupoDe = System.currentTimeMillis()
+            if (!Cupo.vigente(this, negocio, idToken)) { Cupo.revocar(this); stopSelf(); return }
         }
 
         val ultima = prefs.getString("caja_ultima", "") ?: ""

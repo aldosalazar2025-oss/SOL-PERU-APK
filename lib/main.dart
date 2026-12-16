@@ -60,8 +60,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   bool enabled = false, batteryOk = false, voiceOn = true;
   Session? session;
   List<PaymentItem> history = [];
-  Timer? timer;
-  bool dialogOpen = false;
+  Timer? timer, cupoTimer;
+  bool dialogOpen = false, revisandoCupo = false;
   double fallbackTop = 0;
 
   @override
@@ -77,21 +77,46 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       } catch (_) {}
       await _goHome();
       await refresh();
+      await _revisarCupo();
       if (mounted && !enabled && session?.role != 'worker') await askPermission();
     });
     timer = Timer.periodic(const Duration(seconds: 3), (_) => refresh());
+    cupoTimer = Timer.periodic(const Duration(seconds: 30), (_) => _revisarCupo());
   }
 
   @override
   void dispose() {
     timer?.cancel();
+    cupoTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.resumed) { refresh(); _goHome(); }
+    if (s == AppLifecycleState.resumed) { refresh(); _goHome(); _revisarCupo(); }
+  }
+
+  /// Si otro celular ocupó el lugar de este (cupo de dispositivos), se cierra la sesión.
+  Future<void> _revisarCupo() async {
+    if (revisandoCupo || session == null) return;
+    revisandoCupo = true;
+    try {
+      if (await Api.cupoVigente()) return;
+      await Api.logout(liberar: false);
+      await refresh();
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Sesión cerrada'),
+          content: const Text('Tu sesión se cerró porque se inició en otro celular.'),
+          actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Entendido'))],
+        ),
+      );
+    } finally {
+      revisandoCupo = false;
+    }
   }
 
   /// Botón "Inicio" de la barra: lleva a la pestaña Inicio.
@@ -758,6 +783,10 @@ class _TiendaTabState extends State<TiendaTab> {
   Future<void> _open(String url) =>
       launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 
+  // "¿Olvidaste tu contraseña?" (solo dueño): abre WhatsApp de soporte con un mensaje simple.
+  static const _wspAyuda =
+      'https://api.whatsapp.com/send/?phone=51900725974&text=Hola+soporte+SOL+PER%C3%9A%2C+olvid%C3%A9+mi+contrase%C3%B1a+de+acceso.&type=phone_number&app_absent=0';
+
   // Página de registro y prueba gratuita.
   static const _urlPrueba = 'https://solperu.web.app/';
 
@@ -954,9 +983,11 @@ class _TiendaTabState extends State<TiendaTab> {
                   : Text(owner ? 'Conectar como Dueño' : 'Ingresar como Trabajador'),
             ),
           ),
-          Center(child: TextButton(
-              onPressed: () => _open('https://solperu.store/recuperar'),
-              child: const Text('¿Olvidaste tu contraseña?'))),
+          // Solo el dueño puede pedir ayuda con su contraseña; el trabajador la pide a su dueño.
+          if (owner)
+            Center(child: TextButton(
+                onPressed: () => _open(_wspAyuda),
+                child: const Text('¿Olvidaste tu contraseña?'))),
         ]),
       );
 
