@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="64dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:background="@drawable/bar_bg"
+    android:paddingStart="12dp"
+    android:paddingEnd="8dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
+
+    <ImageView
+        android:layout_width="30dp"
+        android:layout_height="30dp"
+        android:src="@drawable/ic_bar_check"/>
+
+    <LinearLayout
+        android:id="@+id/bar_info"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:layout_marginStart="10dp">
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="SolPerú ACTIVO"
+            android:textColor="#FFFFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:singleLine="true"/>
+        <TextView
+            android:id="@+id/bar_sub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Hoy: S/ 0.00"
+            android:textColor="#FF34D399"
+            android:textSize="12sp"
+            android:singleLine="true"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/bar_home"
+        android:layout_width="56dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_horizontal">
+        <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_bar_home"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Inicio" android:textColor="#FF10B981" android:textSize="11sp"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/bar_exit"
+        android:layout_width="56dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_horizontal">
+        <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_bar_exit"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="EXIT" android:textColor="#FF10B981" android:textSize="11sp"/>
+    </LinearLayout>
+</LinearLayout>
